@@ -2,7 +2,10 @@ name: linux
 on: push
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     steps:
       - name: Get repo files
         uses: actions/checkout@v6
@@ -13,26 +16,39 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v6
         with:
-          name: Applications
+          name: Applications-${{ matrix.os }}
           path: |
             ./build/hello_world_application/hello_world
             ./build/solver_application/solver
+            ./build/hello_world_application/hello_world.exe
+            ./build/solver_application/solver.exe
 
   test:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     steps:
       - name: Download artifacts
         uses: actions/download-artifact@v6
         with:
-          name: Applications
+          name: Applications-${{ matrix.os }}
           path: ./apps
-      - name: Fix permissions
+      - name: Fix permissions (Linux)
+        if: matrix.os == 'ubuntu-latest'
         run: |
           chmod +x ./apps/hello_world_application/hello_world
           chmod +x ./apps/solver_application/solver
-      - name: Test hello_world
+      - name: Test hello_world (Linux)
+        if: matrix.os == 'ubuntu-latest'
         run: ./apps/hello_world_application/hello_world
-      - name: Test solver
+      - name: Test solver (Linux)
+        if: matrix.os == 'ubuntu-latest'
         run: echo "1 5 -6" | ./apps/solver_application/solver
-
+      - name: Test hello_world (Windows)
+        if: matrix.os == 'windows-latest'
+        run: ./apps/hello_world_application/hello_world.exe
+      - name: Test solver (Windows)
+        if: matrix.os == 'windows-latest'
+        run: echo "1 5 -6" | ./apps/solver_application/solver.exe

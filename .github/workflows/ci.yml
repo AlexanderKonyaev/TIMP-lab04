@@ -9,19 +9,23 @@ jobs:
     steps:
       - name: Get repo files
         uses: actions/checkout@v6
-      - name: Configure build directory
-        run: cmake -H. -B build
+      - name: Configure build directory (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: cmake -B build -S .
+      - name: Configure build directory (Windows)
+        if: matrix.os == 'windows-latest'
+        run: cmake -B build -S . -G "Visual Studio 17 2022" -A x64
       - name: Build project
-        run: cmake --build build
+        run: cmake --build build --config Release
       - name: Upload artifacts
         uses: actions/upload-artifact@v6
         with:
           name: Applications-${{ matrix.os }}
           path: |
+            ./build/hello_world_application/Release/hello_world.exe
+            ./build/solver_application/Release/solver.exe
             ./build/hello_world_application/hello_world
             ./build/solver_application/solver
-            ./build/hello_world_application/hello_world.exe
-            ./build/solver_application/solver.exe
 
   test:
     needs: build
@@ -48,7 +52,7 @@ jobs:
         run: echo "1 5 -6" | ./apps/solver_application/solver
       - name: Test hello_world (Windows)
         if: matrix.os == 'windows-latest'
-        run: ./apps/hello_world_application/hello_world.exe
+        run: ./apps/hello_world_application/Release/hello_world.exe
       - name: Test solver (Windows)
         if: matrix.os == 'windows-latest'
-        run: echo "1 5 -6" | ./apps/solver_application/solver.exe
+        run: echo "1 5 -6" | ./apps/solver_application/Release/solver.exe
